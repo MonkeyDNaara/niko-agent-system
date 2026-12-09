@@ -1,0 +1,377 @@
+{
+  "name": "Learning - Today",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "<learning_topics table id>",
+          "mode": "list",
+          "cachedResultName": "learning_topics"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "condition": "ilike",
+              "keyValue": "learning"
+            },
+            {
+              "keyName": "status",
+              "condition": "ilike",
+              "keyValue": "understood"
+            }
+          ]
+        },
+        "returnAll": true,
+        "orderBy": true,
+        "orderByColumn": "taught_at"
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -400,
+        -256
+      ],
+      "name": "get_current_topic",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b858e4e7-1d3e-45e8-a41f-8167c48a0d6f",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        272,
+        -320
+      ],
+      "name": "has_topic"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        -256
+      ],
+      "name": "get_only_one_item"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -624,
+        -352
+      ],
+      "name": "Manual_execute"
+    },
+    {
+      "parameters": {
+        "path": "learning/today",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -624,
+        -160
+      ],
+      "name": "Get_today",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "<your httpHeaderAuth credential>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "<id of Learning - Generate>",
+          "mode": "list",
+          "cachedResultName": "Learning - Generate"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        496,
+        -176
+      ],
+      "name": "Call 'Learning - Generate'"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a9a297ff-511b-4539-9369-e2d7ac23ca68",
+              "leftValue": "={{ $json.status === 'understood' && !!$json.understood_at && DateTime.fromJSDate(new Date($json.understood_at)).setZone('Europe/Berlin').toISODate() < $now.setZone('Europe/Berlin').toISODate() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        48,
+        -256
+      ],
+      "name": "is_due_for_new"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        944,
+        -256
+      ],
+      "name": "respond_today"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6b1549f9-6680-4f08-b1f7-feccae4a4f15",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "number"
+            },
+            {
+              "id": "b8d9d7fb-2f68-426f-af6a-c15c66ffe6f6",
+              "name": "topic",
+              "value": "={{ $json.topic }}",
+              "type": "string"
+            },
+            {
+              "id": "ecc4ba79-eedd-44b0-bb10-7a8dfeaef279",
+              "name": "explanation",
+              "value": "={{ $json.explanation }}",
+              "type": "string"
+            },
+            {
+              "id": "155c124b-fb50-46d7-892b-927d3fb2e20b",
+              "name": "deep_explanation",
+              "value": "={{ $json.deep_explanation }}",
+              "type": "string"
+            },
+            {
+              "id": "9cb5d486-ef94-4cf7-9fac-c6d41ba09bc0",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "c5ebaf9b-bf14-4093-9d15-6d9fcf9075c5",
+              "name": "understood_at",
+              "value": "={{ $json.understood_at }}",
+              "type": "string"
+            },
+            {
+              "id": "9ed2c53e-dbc0-4f02-b9eb-8e3f58cc31e3",
+              "name": "times_taught",
+              "value": "={{ $json.times_taught ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "1da30f38-584c-468f-9780-2ef0f350c88f",
+              "name": "source",
+              "value": "={{ $json.source ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "07dde1a8-d333-4102-b7ce-257f7bfb69de",
+              "name": "context",
+              "value": "={{ $json.context ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "71a80b7f-0161-41c5-a809-379949d2ee11",
+              "name": "interview_answer",
+              "value": "={{ $json.interview_answer ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        720,
+        -256
+      ],
+      "name": "Build_response"
+    }
+  ],
+  "connections": {
+    "get_current_topic": {
+      "main": [
+        [
+          {
+            "node": "get_only_one_item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "has_topic": {
+      "main": [
+        [
+          {
+            "node": "Build_response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call 'Learning - Generate'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_only_one_item": {
+      "main": [
+        [
+          {
+            "node": "is_due_for_new",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual_execute": {
+      "main": [
+        [
+          {
+            "node": "get_current_topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get_today": {
+      "main": [
+        [
+          {
+            "node": "get_current_topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Learning - Generate'": {
+      "main": [
+        [
+          {
+            "node": "Build_response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "is_due_for_new": {
+      "main": [
+        [
+          {
+            "node": "Call 'Learning - Generate'",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "has_topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build_response": {
+      "main": [
+        [
+          {
+            "node": "respond_today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "fWc9skgk3p5HssZK",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": []
+}

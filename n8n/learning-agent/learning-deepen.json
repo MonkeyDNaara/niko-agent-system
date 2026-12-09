@@ -1,0 +1,441 @@
+{
+  "name": "Learning - Deepen",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        64
+      ],
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "<learning_topics table id>",
+          "mode": "list",
+          "cachedResultName": "learning_topics"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.body.id }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        176,
+        160
+      ],
+      "name": "get_topic",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "917c1654-9be8-4e07-945f-fe0867ac8b14",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "learning",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "3da50d17-fcc8-4486-8d5e-e82b6448ff75",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "understood",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        400,
+        160
+      ],
+      "name": "is_learning"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Thema: {{ $json.topic }}\nBisherige Erklärung: {{ $json.explanation }}\n{{ $json.deep_explanation ? 'Zuletzt zusätzlich erklärt: ' + $json.deep_explanation : '' }}\nIch habe das noch nicht richtig verstanden. Erkläre es aus einem anderen Blickwinkel: mit einer Alltags-Analogie, einem kurzen Codebeispiel und dem häufigsten Missverständnis. Max. 250 Wörter.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        624,
+        -96
+      ],
+      "name": "deepen_explanation"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-haiku-5-5",
+          "mode": "list",
+          "cachedResultName": "Claude Haiku 5.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        704,
+        144
+      ],
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "",
+          "name": "<your anthropicApi credential>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"ok\": false, \"error\": \"topic not in learning\"\n}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        688,
+        304
+      ],
+      "name": "respond_bad_request",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6b1549f9-6680-4f08-b1f7-feccae4a4f15",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "number"
+            },
+            {
+              "id": "b8d9d7fb-2f68-426f-af6a-c15c66ffe6f6",
+              "name": "topic",
+              "value": "={{ $json.topic }}",
+              "type": "string"
+            },
+            {
+              "id": "ecc4ba79-eedd-44b0-bb10-7a8dfeaef279",
+              "name": "deep_explanation",
+              "value": "={{ $json.deep_explanation }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1200,
+        16
+      ],
+      "name": "Build_response"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "<learning_topics table id>",
+          "mode": "list",
+          "cachedResultName": "learning_topics"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $('get_topic').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "deep_explanation": "={{ $json.text }}",
+            "unsure_count": "={{ ($('get_topic').item.json.unsure_count ?? 0) + 1 }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "taught_at",
+              "displayName": "taught_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "times_taught",
+              "displayName": "times_taught",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "explanation",
+              "displayName": "explanation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "deep_explanation",
+              "displayName": "deep_explanation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "unsure_count",
+              "displayName": "unsure_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quiz",
+              "displayName": "quiz",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "quiz_attempts",
+              "displayName": "quiz_attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        976,
+        16
+      ],
+      "name": "save_deepen"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "learning/deepen",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -48,
+        256
+      ],
+      "name": "POST_deepen",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "<your httpHeaderAuth credential>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1424,
+        16
+      ],
+      "name": "respond_deepen"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "get_topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_topic": {
+      "main": [
+        [
+          {
+            "node": "is_learning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "is_learning": {
+      "main": [
+        [
+          {
+            "node": "deepen_explanation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "respond_bad_request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "deepen_explanation",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "deepen_explanation": {
+      "main": [
+        [
+          {
+            "node": "save_deepen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save_deepen": {
+      "main": [
+        [
+          {
+            "node": "Build_response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build_response": {
+      "main": [
+        [
+          {
+            "node": "respond_deepen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST_deepen": {
+      "main": [
+        [
+          {
+            "node": "get_topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "fWc9skgk3p5HssZK",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": []
+}

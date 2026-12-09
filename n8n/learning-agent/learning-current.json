@@ -1,0 +1,249 @@
+{
+  "name": "Learning - Current",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6b1549f9-6680-4f08-b1f7-feccae4a4f15",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "number"
+            },
+            {
+              "id": "b8d9d7fb-2f68-426f-af6a-c15c66ffe6f6",
+              "name": "topic",
+              "value": "={{ $json.topic }}",
+              "type": "string"
+            },
+            {
+              "id": "ecc4ba79-eedd-44b0-bb10-7a8dfeaef279",
+              "name": "explanation",
+              "value": "={{ $json.explanation }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        272,
+        -208
+      ],
+      "name": "Build_response"
+    },
+    {
+      "parameters": {
+        "path": "learning/current",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -624,
+        -16
+      ],
+      "name": "Get_current",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "<your httpHeaderAuth credential>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "<learning_topics table id>",
+          "mode": "list",
+          "cachedResultName": "learning_topics"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "keyValue": "learning"
+            }
+          ]
+        },
+        "returnAll": true,
+        "orderBy": true,
+        "orderByColumn": "taught_at"
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -400,
+        -112
+      ],
+      "name": "get_current_topic",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b858e4e7-1d3e-45e8-a41f-8167c48a0d6f",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        48,
+        -112
+      ],
+      "name": "has_topic"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        496,
+        -208
+      ],
+      "name": "Post_data"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"empty\": true\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        272,
+        -16
+      ],
+      "name": "Post_no_data"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        -112
+      ],
+      "name": "get_only_one_item"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -624,
+        -208
+      ],
+      "name": "Manual_execute"
+    }
+  ],
+  "connections": {
+    "Build_response": {
+      "main": [
+        [
+          {
+            "node": "Post_data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get_current": {
+      "main": [
+        [
+          {
+            "node": "get_current_topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_current_topic": {
+      "main": [
+        [
+          {
+            "node": "get_only_one_item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "has_topic": {
+      "main": [
+        [
+          {
+            "node": "Build_response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post_no_data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_only_one_item": {
+      "main": [
+        [
+          {
+            "node": "has_topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual_execute": {
+      "main": [
+        [
+          {
+            "node": "get_current_topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": []
+}

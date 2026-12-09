@@ -1,0 +1,457 @@
+{
+  "name": "Learning - Quiz Answer",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -112
+      ],
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "<learning_topics table id>",
+          "mode": "list",
+          "cachedResultName": "learning_topics"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.body.id }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -176,
+        -16
+      ],
+      "name": "get_topic",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"error\": \"no active quiz or invalid answers\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        272,
+        80
+      ],
+      "name": "respond_bad_request",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "917c1654-9be8-4e07-945f-fe0867ac8b14",
+              "leftValue": "={{ ['learning','understood'].includes($json.status) }}",
+              "rightValue": "learning",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "328a8356-5008-485e-8a04-6c63e345fefe",
+              "leftValue": "={{ $json.quiz }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b4065ff1-609e-4966-9f16-6c6c6a280f79",
+              "leftValue": "={{ Array.isArray($('POST_quiz_answer').item.json.body.answers) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        48,
+        -16
+      ],
+      "name": "is_valid"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "learning/quiz/answer",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -400,
+        80
+      ],
+      "name": "POST_quiz_answer",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "<your httpHeaderAuth credential>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "<learning_topics table id>",
+          "mode": "list",
+          "cachedResultName": "learning_topics"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $('get_topic').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.passed ? 'understood' : 'learning' }}",
+            "quiz": "={{ \"\" }}",
+            "understood_at": "={{ $('evaluate_quiz').first().json.passed ? ($('get_topic').item.json.understood_at ?? $now.toISO()) : $('get_topic').item.json.understood_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "taught_at",
+              "displayName": "taught_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "times_taught",
+              "displayName": "times_taught",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "explanation",
+              "displayName": "explanation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "deep_explanation",
+              "displayName": "deep_explanation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "unsure_count",
+              "displayName": "unsure_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "quiz",
+              "displayName": "quiz",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quiz_attempts",
+              "displayName": "quiz_attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "understood_at",
+              "displayName": "understood_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        -112
+      ],
+      "name": "save_result"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6b1549f9-6680-4f08-b1f7-feccae4a4f15",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "number"
+            },
+            {
+              "id": "b8d9d7fb-2f68-426f-af6a-c15c66ffe6f6",
+              "name": "topic",
+              "value": "={{ $json.topic }}",
+              "type": "string"
+            },
+            {
+              "id": "ecc4ba79-eedd-44b0-bb10-7a8dfeaef279",
+              "name": "passed",
+              "value": "={{ $('evaluate_quiz').first().json.passed }}",
+              "type": "boolean"
+            },
+            {
+              "id": "1602f057-523c-43d4-8f79-ffec972fb944",
+              "name": "score",
+              "value": "={{ $('evaluate_quiz').first().json.score }}",
+              "type": "number"
+            },
+            {
+              "id": "f931cc13-ff17-4931-b4e0-13496fea6990",
+              "name": "total",
+              "value": "={{ $('evaluate_quiz').first().json.total }}",
+              "type": "number"
+            },
+            {
+              "id": "31044777-7198-480f-85a3-f8022ede9ffe",
+              "name": "results",
+              "value": "={{ $('evaluate_quiz').first().json.results }}",
+              "type": "array"
+            },
+            {
+              "id": "bd35d030-616b-4536-bbe1-5d3e5ba1e126",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "ee7df56e-8981-4f69-aac4-ec525cdb5955",
+              "name": "understood_at",
+              "value": "={{ $json.understood_at ? new Date($json.understood_at).toISOString() : null }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        736,
+        -112
+      ],
+      "name": "Build_response"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        960,
+        -112
+      ],
+      "name": "respond_quiz_answer"
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $('get_topic').first().json;\nconst answers = $('POST_quiz_answer').first().json.body.answers.map(Number);\nconst quiz = JSON.parse(row.quiz);\nconst questions = quiz.questions;\n\nif (answers.length !== questions.length) {\n  throw new Error('answers count does not match questions');\n}\n\nconst results = questions.map((q, i) => {\n  const chosen = answers[i];\n  return {\n    question: q.question,\n    your_answer: q.options[chosen] ?? null,\n    correct_answer: q.options[q.correct_index],\n    correct: chosen === q.correct_index,\n    why: q.why,\n  };\n});\n\nconst score = results.filter(r => r.correct).length;\n\nconst passed = score >= 2;\n\nreturn [{\n  json: {\n    id: row.id,\n    passed,\n    score,\n    total: questions.length,\n    results,\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -112
+      ],
+      "name": "evaluate_quiz"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "get_topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_topic": {
+      "main": [
+        [
+          {
+            "node": "is_valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "is_valid": {
+      "main": [
+        [
+          {
+            "node": "evaluate_quiz",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "respond_bad_request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST_quiz_answer": {
+      "main": [
+        [
+          {
+            "node": "get_topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save_result": {
+      "main": [
+        [
+          {
+            "node": "Build_response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build_response": {
+      "main": [
+        [
+          {
+            "node": "respond_quiz_answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "evaluate_quiz": {
+      "main": [
+        [
+          {
+            "node": "save_result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "fWc9skgk3p5HssZK",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": []
+}

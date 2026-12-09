@@ -1,0 +1,484 @@
+{
+  "name": "Learning - Review",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "learning/review",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "name": "GET_Review",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "<your httpHeaderAuth credential>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "<learning_topics table id>",
+          "mode": "list",
+          "cachedResultName": "learning_topics"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "name": "get_all_rows",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id);\nconst today = $now.toISODate();\nconst day = v => (v ? DateTime.fromJSDate(new Date(v)).setZone($now.zoneName).toISODate() : null);\nconst t = v => (v ? new Date(v).getTime() : 0);\n\nconst current = rows\n  .filter(r => ['learning', 'understood'].includes(r.status) && r.taught_at)\n  .sort((a, b) => t(b.taught_at) - t(a.taught_at))[0];\n\nconst todays = rows.find(r => day(r.last_reviewed_at) === today);\nif (todays) return [{ json: { ...todays, is_new_pick: false } }];\n\nconst candidates = rows\n  .filter(r => r.status === 'understood' && day(r.understood_at) !== today)\n  .sort((a, b) => t(a.last_reviewed_at ?? a.understood_at) - t(b.last_reviewed_at ?? b.understood_at));\n\nif (!candidates.length) return [{ json: { empty: true } }];\nreturn [{ json: { ...candidates[0], is_new_pick: true } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "name": "pick_review"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7fee27c3-745c-4d3d-bdaa-9915f08f8f55",
+              "leftValue": "={{ $json.empty === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        0
+      ],
+      "name": "is_empty"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"empty\": true,\n  \"reason\": \"no_understood_topics\"\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        -96
+      ],
+      "name": "respond_empty"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "72482be9-d400-4c71-8ee7-c574c35bd2e9",
+              "leftValue": "={{ $json.is_new_pick }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        96
+      ],
+      "name": "is_new_pick"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "<learning_topics table id>",
+          "mode": "list",
+          "cachedResultName": "learning_topics"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $('pick_review').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "last_reviewed_at": "={{ $now.toISO() }}",
+            "times_taught": "={{ ($('pick_review').item.json.times_taught ?? 0) + 1 }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "taught_at",
+              "displayName": "taught_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "times_taught",
+              "displayName": "times_taught",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "explanation",
+              "displayName": "explanation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "deep_explanation",
+              "displayName": "deep_explanation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "unsure_count",
+              "displayName": "unsure_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "quiz",
+              "displayName": "quiz",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "quiz_attempts",
+              "displayName": "quiz_attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "understood_at",
+              "displayName": "understood_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "last_reviewed_at",
+              "displayName": "last_reviewed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        176
+      ],
+      "name": "mark_reviewed"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1568,
+        96
+      ],
+      "name": "respond_review"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6b1549f9-6680-4f08-b1f7-feccae4a4f15",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "number"
+            },
+            {
+              "id": "b8d9d7fb-2f68-426f-af6a-c15c66ffe6f6",
+              "name": "topic",
+              "value": "={{ $json.topic }}",
+              "type": "string"
+            },
+            {
+              "id": "ecc4ba79-eedd-44b0-bb10-7a8dfeaef279",
+              "name": "explanation",
+              "value": "={{ $json.explanation }}",
+              "type": "string"
+            },
+            {
+              "id": "155c124b-fb50-46d7-892b-927d3fb2e20b",
+              "name": "deep_explanation",
+              "value": "={{ $json.deep_explanation }}",
+              "type": "string"
+            },
+            {
+              "id": "9cb5d486-ef94-4cf7-9fac-c6d41ba09bc0",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "c5ebaf9b-bf14-4093-9d15-6d9fcf9075c5",
+              "name": "understood_at",
+              "value": "={{ $json.understood_at }}",
+              "type": "string"
+            },
+            {
+              "id": "9ed2c53e-dbc0-4f02-b9eb-8e3f58cc31e3",
+              "name": "times_taught",
+              "value": "={{ $json.times_taught ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "1da30f38-584c-468f-9780-2ef0f350c88f",
+              "name": "source",
+              "value": "={{ $json.source ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "07dde1a8-d333-4102-b7ce-257f7bfb69de",
+              "name": "context",
+              "value": "={{ $json.context ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "71a80b7f-0161-41c5-a809-379949d2ee11",
+              "name": "interview_answer",
+              "value": "={{ $json.interview_answer ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "7a082ede-d484-496c-a0f9-4ac210ff197f",
+              "name": "last_reviewed_at",
+              "value": "={{ $json.last_reviewed_at ? new Date($json.last_reviewed_at).toISOString() : null }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        96
+      ],
+      "name": "Build_response"
+    }
+  ],
+  "connections": {
+    "GET_Review": {
+      "main": [
+        [
+          {
+            "node": "get_all_rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_all_rows": {
+      "main": [
+        [
+          {
+            "node": "pick_review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pick_review": {
+      "main": [
+        [
+          {
+            "node": "is_empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "is_empty": {
+      "main": [
+        [
+          {
+            "node": "respond_empty",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "is_new_pick",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "is_new_pick": {
+      "main": [
+        [
+          {
+            "node": "mark_reviewed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build_response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "mark_reviewed": {
+      "main": [
+        [
+          {
+            "node": "Build_response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build_response": {
+      "main": [
+        [
+          {
+            "node": "respond_review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "fWc9skgk3p5HssZK",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": []
+}
