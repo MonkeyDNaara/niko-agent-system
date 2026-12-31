@@ -3,7 +3,7 @@ type: concept
 tags: [ai, agents, workflow]
 sources: ["[[source-morgenmachich-claude-handoff]]", "[[source-agent-plan]]"]
 created: 2026-10-18
-updated: 2026-12-09
+updated: 2026-12-30
 ---
 # Agent handoff protocol
 
@@ -15,7 +15,7 @@ _Claude's synthesis of the working rules in [[ai-assisted-dev-workflow]]._
 
 ## Work order
 - One backlog: the GitHub issue (later linked to a MorgenMachIch task). No issue → the
-  Planner creates one first — only after Niko confirmed the plan, directly via the GitHub tools (gh script as fallback; 2026-12-07).
+  Planner creates one first — only after Niko confirmed the plan, directly with the gh CLI (`github-cli` skill, 2026-12-09; gh script Niko runs as fallback).
 - The issue body holds Context / Tasks / **Spec delta** / Checks / Dependencies and, once
   planned, a `## Decisions` section. Agents read it before starting. (Spec delta =
   requirements with SHALL + WHEN/THEN scenarios, replaces free-text acceptance criteria
@@ -38,8 +38,9 @@ Next: <what the next agent should do, concretely>
 Open questions: <for Niko, numbered> | none
 Tried, didn't work: <approach> — why it failed (evidence) | none
 Decisions: <what was chosen> — why — instead of <alternative> | none
-Tasks for Manager: <#issue · task title · short description · status proposal> | none   (Planner only; the Manager writes them to MorgenMachIch, 2026-12-07)
+Tasks for Manager: <task title "Project #issue: …" · short description · status proposal> | none   (Planner only; the Work Agent writes them, run by the Manager, 2026-12-29)
 Learnings: <tool/concept/technology>: what it does · why it was used here | none
+Instincts: <instinct id> new | +evidence (what happened) | none
 ```
 
 - **`Tried, didn't work`** (added 2026-12-09, from [[source-ecc-longform-guide]]):
@@ -47,10 +48,17 @@ Learnings: <tool/concept/technology>: what it does · why it was used here | non
   check, wrong behaviour), so the next agent or session doesn't repeat them. The handoff
   page keeps them in a `## Tried, didn't work` section (newest first; remove an item once
   it no longer matters). See [[context-engineering]].
+- **`## Waiting for Niko`** (added 2026-12-30, [[manager-agent-v1]]): every handoff page has this section with what only
+  Niko can do or decide (a check while signed in, a decision, closing an issue). One bullet per point:
+  `- <date> · <#issue> · <what to do>`, newest first, `**blocks:**` in front if a next step depends on it. Nothing open → `- none`.
+  The Manager shows at most 3 of them at "Was steht an?". A bullet goes only when Niko says it is settled.
 - **`Decisions`** (added 2026-11-25): every choice the agent made itself that Niko
   should be able to explain later (library, pattern, data model, workaround), with the
   reason and the rejected alternative. Choices Niko made are already in the issue's
   `## Decisions` and are not repeated.
+- **`Instincts`** (added 2026-12-09, from [[ecc]] `continuous-learning-v2`): behaviour rules
+  the agent learned from a correction by Niko, an error it caused, or a repeated question;
+  written to [[agent-instincts]] in the same run (rules there). Not interview material.
 - **`Learnings`**: tools, concepts, technologies and process insights that came up, each
   with what it does and why it mattered here. One item per line; several are fine.
 - **Capture rule (added 2026-11-25):** besides posting the block, every agent appends
@@ -77,6 +85,8 @@ Single sub-issues hand over `Security: at feature end` instead of `Test → Secu
 Small standalone changes (a dependency bump, a hotfix) still go Test → Security directly.
 Planner/Code/Test/Security → Improvement (via `Decisions` / `Learnings` in [[agent-learnings]], mode `dev`).
 Improvement → n8n `learning_topics` (Friday sync, see [[agent-learnings]]).
+Planned tasks: Work → Planner / Promotion with a short block (task id, label, notes as data, `Released by Niko`) → [[work-agent]].
+A `proposal: done` for a task stays in a local list until Niko decides (2026-12-30) → [[work-agent]].
 Niko talks only to the Manager, which runs the agents and returns their results
 (decided 2026-10-22). See [[niko-agent]] for the full system drawing.
 
@@ -90,12 +100,19 @@ Niko talks only to the Manager, which runs the agents and returns their results
 - **Never** without Niko: sending/posting anything, merging, deleting data, changing
   production settings or secrets, paying for anything.
 
+## Dual review (risky changes, 2026-12-09)
+For the triggers in `.claude/skills/_shared/dual-review.md` (auth, migrations, secrets/config,
+deploy config, major dependency bumps, > 20 files, cover letters) the Test or
+Promotion Agent announces and runs two independent Sonnet reviewers with the same rubric.
+Both must pass; max. 2 fix rounds, then Niko decides. Result in the handoff `Checks:` line.
+Adapted from [[ecc]] `santa-method`. Security at feature end stays.
+
 ## Autonomy levels (per project, in the dev profile)
 | Level | Agents may additionally … |
 |---|---|
-| **L0** (default, today) | read everything, edit files on a feature branch, run checks. The Planner creates issues after Niko's plan confirm (2026-12-07); Niko runs remaining gh scripts, says "commit", runs push/PR/merge. |
+| **L0** (default, today) | read everything, edit files on a feature branch, run checks. The Planner creates issues after Niko's plan confirm (2026-12-07); Niko runs remaining gh scripts and says "commit". Push + PR: the Test Agent runs them after Niko's "PR"; merge after Niko's "merge" for that PR (2026-12-09). |
 | L1 | commit on the feature branch after the checks pass (Niko still reviews before push). |
-| L2 | push the feature branch and open the PR (`Closes #N`); merge stays with Niko. |
+| L2 | push the feature branch and open the PR (`Closes #N`) without asking; merge still only after Niko's "merge". |
 Raising the level is Niko's decision and is logged in the dev profile.
 
 ## Mode labels (per project, in the dev profile)
@@ -114,7 +131,7 @@ Every project has exactly one of `solo` / `team`. Projects without a dev profile
 ## Model choice (default)
 Manager, Planner, Security = Opus · Code, Test = Sonnet (Opus for large refactors) ·
 Improvement (both modes) = Sonnet · Promotion = Opus (writing in Niko's voice matters;
-added 2026-10-22, Claude's suggestion accepted by Niko). The Planner may suggest a
+added 2026-10-22, Claude's suggestion accepted by Niko) · Work = Sonnet (Claude's suggestion, 2026-12-29). The Planner may suggest a
 different model per issue.
 
 ## Related

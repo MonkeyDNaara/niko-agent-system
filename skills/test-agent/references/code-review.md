@@ -27,8 +27,14 @@ stays with the Security Agent (per change or at feature end).
 - Fallback values that hide a real failure and make a later bug hard to trace.
 - Lost error context: rethrowing a generic error without the cause, lost stack trace.
 - Logging without context (which user/id/input?), wrong level, log-and-forget.
+  Log-only is fine only at the outermost boundary (request handler, job runner); inside,
+  a `catch` must handle (deliberate, correct fallback) or re-throw with the cause.
+- Retry on non-transient errors (4xx, validation, auth), retry without backoff / limit, or
+  retry of a non-idempotent write without an idempotency key.
 - Network / file / DB calls without timeout or error path; multi-step writes without a
   transaction or rollback.
+
+Rules: `wiki/concepts/error-handling.md`.
 
 ### Test quality (behaviour, not coverage numbers)
 - Map every changed function / endpoint / component to its test. New code path without a
@@ -36,6 +42,8 @@ stays with the Security Agent (per change or at feature end).
 - Each Spec-delta scenario (WHEN → THEN) has a test or is named as "real run only".
 - Edge cases and error paths are tested, not only the happy path.
 - Assertions check results, not just "does not throw". No snapshot-only tests for logic.
+- Tautological tests (expected value computed like the code does) and mocks that behave unlike
+  the real dependency → HIGH if the changed behaviour has no other test, else MEDIUM.
 - Flaky patterns: real time / dates without fixed clock or time zone, random data without
   seed, order-dependent tests, real network calls.
 - Tests were not weakened to pass (deleted assertions, `.skip`, widened expectations).
@@ -49,6 +57,10 @@ stays with the Security Agent (per change or at feature end).
 ### General quality
 - Names say what things are; no misleading names after a refactor.
 - Functions > ~50 lines or nesting > 4 levels → suggest a split / early returns.
+- File > ~800 lines without a reason, magic numbers for limits / delays, abstraction
+  before the second caller (interface for one implementation, config for a constant) —
+  MEDIUM. Rules: `wiki/concepts/coding-rules.md`.
+- Mutation of React state / props / caller-owned data (not: Phaser loop, EF entities).
 - Duplicated logic that already exists in the codebase (search before flagging).
 - Symptom fix: a guard added in one caller where the shared function should be fixed.
 - Leftovers: `console.log`, `print`, debug flags, commented-out code, TODO without issue.

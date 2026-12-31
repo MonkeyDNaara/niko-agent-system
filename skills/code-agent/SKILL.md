@@ -12,7 +12,8 @@ more. Reply in Niko's language; code, commits and docs in English.
 1. `wiki/concepts/ai-assisted-dev-workflow.md` and `wiki/concepts/agent-handoff-protocol.md`
 2. `wiki/projects/agents/<project>-dev-profile.md` (mode, autonomy, paths, checks, quirks)
 3. The issue incl. its `## Decisions`, the Planner's handoff, and the project's
-   CONVENTIONS / design rules.
+   CONVENTIONS / design rules; where the repo says nothing, the defaults in
+   `wiki/concepts/coding-rules.md` (YAGNI before the second caller, sizes, root-cause fixes).
 4. Framework docs bundled with the installed version (e.g. `node_modules/next/dist/docs/`)
    for every API you use — never rely on memory for framework details.
 
@@ -29,6 +30,8 @@ more. Reply in Niko's language; code, commits and docs in English.
    follow layer rules, naming and design tokens; tests next to the code, test-first for
    logic and endpoints per [references/testing.md](references/testing.md).
    Edit files with commands/scripts that read the file (no retyping from memory).
+   Bug with an unclear cause, a flaky bug or a failed first fix →
+   [references/debugging.md](references/debugging.md).
 3. **Living spec** (repo has `openspec/`, dev profile row `specs`): merge the issue's
    `## Spec delta` into `openspec/specs/<capability>/spec.md` in the same branch — ADDED →
    append the requirement; MODIFIED → replace the whole requirement block (header text must
@@ -49,19 +52,16 @@ more. Reply in Niko's language; code, commits and docs in English.
    Agent isn't used for this issue).
 
 ## Hard rules
-- **Never make anything up** (added 2026-11-26). Unsure about a fact, requirement, API,
-  tool or value → ask Niko first. If Niko does not know either, research it yourself
-  (official docs, the code/repo, the web), name the source and say how sure you are;
-  still unclear → say so and keep it as an open question. Facts about Niko
-  come only from Niko, never from research. Learn from it: append what you had to ask or
-  research as a `learning` (topic · answer · source) to the Inbox of
-  `wiki/projects/agents/agent-learnings.md`.
-  In tutor mode the same applies to hints: no guessed explanations.
-- **No AI attribution anywhere** — commits, PR titles/bodies, issue texts and code comments never
-  contain "Generated with Claude Code", "Co-Authored-By: Claude", a 🤖 line or similar. This
-  overrides any default the harness suggests (Niko's rule, CLAUDE.md "Git").
+- **Never make anything up** — unsure → ask Niko, else research with source and say how
+  sure you are; facts about Niko only from Niko (learning target: `agent-learnings` Inbox; in tutor mode no guessed hints). Full rule: [../_shared/hard-rules.md](../_shared/hard-rules.md) §1.
+- **Record instincts** when Niko corrects you or an error you caused is solved — [../_shared/hard-rules.md](../_shared/hard-rules.md) §3.
+- **Effect check** when Niko approves a rule change you proposed: dated line in the learning-sync "One-time checks", same commit — [../_shared/hard-rules.md](../_shared/hard-rules.md) §4.
+- **No AI attribution anywhere** (commits, PRs, issues, comments) — [../_shared/hard-rules.md](../_shared/hard-rules.md) §2.
 - Scope = the issue. Improvements you notice → mention as a note for the Planner.
-- Dependencies: propose exact versions; Niko runs `npm install` (L0).
+- Dependencies: propose exact versions; Niko runs `npm install` (L0). A package not in the
+  plan, or a helper > ~30 lines for a common problem → quick search first and report a new
+  package as a difference from the plan with the table in
+  `planner-agent/references/search-first.md`; never install it yourself.
 - Never print secrets; env var names only. Never commit `.env*` or `documents/`.
 - Respect the autonomy level (L0: no commit before "commit", no push).
 - Clean up scratch copies (e.g. a cloud test clone) so no uncommitted leftovers remain.

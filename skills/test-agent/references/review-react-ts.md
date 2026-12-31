@@ -2,7 +2,7 @@
 
 Adapted from affaan-m/ECC (MIT): agents `react-reviewer` and `typescript-reviewer`.
 Use together with [code-review.md](code-review.md). Run the project's own checks from the dev
-profile first (`npm run check`, `npm run typecheck`, `npx eslint .`); failing checks are
+profile first (`npm run check`, `npm run typecheck`, `npm run lint`; bare `npx` only as `npx --no-install`); failing checks are
 reported, not reviewed around.
 
 ## Config sanity (once per repo, MEDIUM if missing)
@@ -38,7 +38,12 @@ reported, not reviewed around.
 - `JSON.parse` / external data used without validation at the boundary (API response,
   `localStorage`, URL params) → schema (zod) or a type guard.
 - Swallowed errors (see silent failures in code-review.md).
-- Missing error boundary around a data-fetching or lazy-loaded subtree.
+- Missing error boundary around a data-fetching or lazy-loaded subtree (boundaries don't
+  catch event-handler / async errors — those need their own handling and a message).
+- Raw server error text or stack trace shown to the user instead of a mapped, friendly
+  message.
+- Phaser (Keldrith): game errors without an own path (scene/game error events,
+  `unhandledrejection`) — the React boundary around the game shell doesn't see them.
 
 ## HIGH — accessibility
 - `<div onClick>` instead of `<button>` / `<a>` (not keyboard reachable).
@@ -46,6 +51,17 @@ reported, not reviewed around.
 - `<img>` without `alt` (decorative: `alt=""`).
 - `target="_blank"` without `rel="noopener noreferrer"`.
 - Error or state shown only by colour.
+- Error message not linked to its field (`aria-describedby` + `aria-invalid`) or not
+  announced (`role="alert"` / live region); placeholder used as label.
+- Icon-only button without `aria-label`; `aria-hidden` on a focusable element; positive
+  `tabIndex`; `aria-label` on an element without a role.
+- Modal / dialog without focus handling (prefer native `<dialog>` + `showModal()`); no
+  Escape to close; focus not returned to the opener.
+- `outline: none` without a `:focus-visible` replacement; custom widget where a native
+  `<select>` / `<details>` would do.
+- MEDIUM: dynamic status (saved, loaded) without live region; animation ignoring
+  `prefers-reduced-motion`; skipped heading levels; contrast below 4.5:1 / 3:1.
+  Rules: `wiki/concepts/web-accessibility.md`.
 
 ## MEDIUM
 - Component > ~200 lines → extract subcomponent or custom hook.
@@ -59,6 +75,25 @@ reported, not reviewed around.
 - Sequential `await` in a loop where `Promise.all` is safe.
 - Large imports that break tree-shaking; route-level code that should be lazy-loaded.
 - `console.log`, magic numbers, deep `a?.b?.c` without `?? fallback`.
+
+## MEDIUM — performance (Vite + React; adapted from affaan-m/ECC (MIT) `react-performance`, 2026-12-09)
+- Waterfall: `await` of independent requests one after another → `Promise.all`; start a
+  request early, `await` it where the value is needed; cheap checks before the `await`.
+- Barrel imports (`import { X } from '@/components'`, icon libraries) that pull whole
+  folders into the bundle → direct file imports. Check with `npm run build` chunk sizes.
+- Heavy, rarely shown parts (charts, editors, Phaser scene, settings dialog) not behind
+  `lazy()` + `Suspense`; preload on hover/focus where the click is likely.
+- Effect dependency on an object/array built in render → primitive deps or `useMemo`.
+- Default prop `= []` / `= {}` on a memoized child (new reference every render) → hoist
+  a module-level constant.
+- Component subscribed to a raw value only to compute a boolean (`items.length > 0`) or
+  to read it inside a callback → derive the boolean / read via ref or functional updater.
+- Same global listener (`resize`, `keydown`) added by every instance → one shared hook;
+  `scroll`/`touch` listeners without `{ passive: true }`.
+- `localStorage` JSON without a version key and without a size limit (breaks on schema
+  change).
+- Data fetching without dedup/caching where the same request runs in several components
+  (consider the project's query library, e.g. TanStack Query, only via search-first).
 
 ## Next.js only (MorgenMachIch)
 - Server-only module (DB client, secrets) imported into a `"use client"` file.

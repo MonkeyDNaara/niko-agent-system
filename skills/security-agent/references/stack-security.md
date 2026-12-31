@@ -71,11 +71,29 @@ Adapted from affaan-m/ECC (MIT): `rules/react|typescript|python|csharp/security.
 - Auth code by a teammate: findings there go to the teammate via Niko, phrased as questions.
 - Tools: `dotnet list package --vulnerable --include-transitive`.
 
-## OWASP Top 10 quick map (for whole-project audits)
-Injection · broken auth · sensitive data exposure · XXE (XML parsers) · broken access
-control · misconfiguration (debug on, default creds, missing headers) · XSS · insecure
-deserialization · vulnerable dependencies · insufficient logging. Name each one in the
-report as checked / not applicable / finding.
+## OWASP Top 10:2025 quick map (for whole-project audits)
+Source: https://top10.owasp.org/2025 (checked 2026-12-17; replaces the 2017 list). Name
+each one in the report as checked / not applicable / finding.
+- **A01 Broken Access Control** — user scoping, IDOR, missing server-side checks, CORS,
+  SSRF (merged into A01 since 2021).
+- **A02 Security Misconfiguration** — debug on, default creds, missing headers, XXE in
+  XML parsers, verbose errors.
+- **A03 Software Supply Chain Failures** — vulnerable/unpinned dependencies, lockfile,
+  CI token scope, build pipeline, untrusted packages.
+- **A04 Cryptographic Failures** — weak password hashing, plaintext secrets/data, TLS,
+  weak JWT secret or algorithm.
+- **A05 Injection** — SQL, command, XSS (part of injection since 2021).
+- **A06 Insecure Design** — missing rate limits, business-logic flaws, race conditions.
+- **A07 Authentication Failures** — session/token handling, JWT validation (`alg`,
+  `exp`), brute-force protection, credential reset.
+- **A08 Software or Data Integrity Failures** — insecure deserialization, unsigned
+  updates, trusting client-side data.
+- **A09 Security Logging and Alerting Failures** — security events logged (without
+  personal data), alerts exist.
+- **A10 Mishandling of Exceptional Conditions** — fail-open on errors, unhandled
+  exceptions, error paths that skip checks or leak details.
+Before a whole-project audit, check that this list is still the current OWASP version;
+if a newer one exists, say so and propose the update.
 
 ## Common false positives (check context before flagging)
 `.env.example` placeholders · clearly marked test credentials in tests · public keys meant

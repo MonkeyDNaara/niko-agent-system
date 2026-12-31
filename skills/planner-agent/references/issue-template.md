@@ -27,6 +27,11 @@ The system SHALL <one observable behaviour>.
 ### MODIFIED Requirements        (whole requirement block, as it should read afterwards)
 ### REMOVED Requirements         (name + Reason + Migration)
 
+## API contract          (only if the issue adds or changes endpoints)
+| Method + route | Request | Success | Errors | Auth | Paging |
+|---|---|---|---|---|---|
+| `POST /api/v1/<resources>` | <model, limits> | 201 + Location | 422, 409 | user | — |
+
 ## Checks
 - <non-behaviour checks, e.g. "npm run build green", "deploy ok", "spec:check green">
 
@@ -47,9 +52,26 @@ The system SHALL <one observable behaviour>.
 - In the issue, headings sit one level lower than in the spec file so the issue body stays
   readable; the Code Agent writes them with the spec file's levels (`### Requirement:`,
   `#### Scenario:`).
+- **Business rules never come from the code** (2026-12-09, from ECC `intent-driven-development`):
+  limits, prices, retention, who may do what — the repo shows today's behaviour, not what
+  Niko wants. Not stated by Niko → mark as `Assumption (ask Niko)` in the issue, never as a fact.
+- **Edge-case check** — add scenarios only for the rows that apply: validation (bad or
+  boundary input, nothing saved) · authorization (other user's data denied) · persistence /
+  migration (old data still readable) · failure (network/API error, no half-saved state) ·
+  repeat / concurrency (double click, two tabs) · UX / a11y (keyboard, feedback, error text).
+  No vague THEN ("correctly", "fast", "intuitive") without an observable outcome.
 - Repo without `openspec/` (not rolled out yet, or a team project): same Spec delta format,
   but nothing is written into the repo; say "no living spec yet" in the delta.
 - Pure refactor / tooling / docs issue: `## Spec delta` → "none (no behaviour change)".
+
+## API contract rules (Niko 2026-12-09 → [[rest-api-design]])
+- Only for issues that add or change HTTP endpoints; otherwise leave the section out.
+- Follows the endpoint checklist in `wiki/concepts/rest-api-design.md`: plural kebab-case
+  nouns, status codes from the table, errors as ProblemDetails, foreign resources → 404,
+  list endpoints paginated, auth stated per row.
+- A breaking change (field removed/renamed, type changed) is named as such in `## Decisions`
+  together with the versioning plan.
+- Team projects: the contract is a proposal to discuss, not a decision.
 
 ### Example
 ```
@@ -66,29 +88,13 @@ The notes list SHALL show all pinned notes above all unpinned notes.
 ```
 
 ## Creating (after Niko's confirm only)
-Default (Niko 2026-12-07): directly with the GitHub tools — `issue_write` (create/update),
-`sub_issue_write` to link sub-issues to the epic, labels as in the repo. Check for
-duplicates with `search_issues` first. Read the created numbers back and use them.
-Titles, bodies and comments never contain AI attribution ("Generated with Claude Code",
-"Co-Authored-By", 🤖 or similar).
+Default (Niko 2026-12-09, ECC C1): directly with the gh CLI — commands, Bash 3.2 rules,
+sub-issue linking, write gates and the script fallback are in
+`.claude/skills/github-cli/SKILL.md` (sections 3, 5, 7). Check for duplicates first
+(`gh issue list --search`), labels as in the repo, read the created numbers back and use
+them. Titles, bodies and comments never contain AI attribution ("Generated with Claude
+Code", "Co-Authored-By", 🤖 or similar).
 
-## Fallback: gh script (tool refused or read-only)
-Bash 3.2-safe (macOS default shell):
-- Heredoc into a temp file, never a heredoc inside `$( )`.
-- One script per change; `set -euo pipefail`; echo what was done.
-- Link sub-issues to the epic:
-  `SUB_ID="$(gh api repos/<owner>/<repo>/issues/<n> --jq .id)"` then
-  `gh api -X POST repos/<owner>/<repo>/issues/<epic>/sub_issues -F sub_issue_id="$SUB_ID"`.
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-REPO="<owner>/<repo>"
-BODY_FILE="$(mktemp)"
-cat > "$BODY_FILE" <<'BODY'
-…issue body…
-BODY
-gh issue create --repo "$REPO" --title "<title>" --label enhancement --body-file "$BODY_FILE"
-rm -f "$BODY_FILE"
-```
-Save as `gh-<number-or-topic>-<action>.sh` in the outputs folder; Niko runs `bash <file>`.
+## Fallback: gh script (gh denied, e.g. in the Telegram wrapper)
+Moved to `.claude/skills/github-cli/SKILL.md` section 7 (script template in section 3):
+save as `gh-<number-or-topic>-<action>.sh` in the outputs folder; Niko runs `bash <file>`.

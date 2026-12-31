@@ -27,6 +27,11 @@ Scenarios that can only be checked in a real run are named as such.
 - Mock at the boundary (HTTP, DB, external API), never the code under test or the framework.
 - Never weaken or skip a test to get green; a test that still passes with the code removed
   proves nothing.
+- The expected value comes from an independent source (spec, worked example, known literal),
+  never computed the way the code computes it — such a test can't disagree with the code
+  (2026-12-27, adapted from mattpocock/skills `tdd`, MIT).
+- A mock only returns, throws or accepts what the real dependency does: take it from a recorded
+  response, the docs or the types (2026-12-27, same source).
 - Snapshots only for stable serialized data, never for component markup.
 
 ## React + TS (Vitest + React Testing Library)
@@ -40,7 +45,11 @@ Scenarios that can only be checked in a real run are named as such.
 - Network: MSW handlers (or a mocked `fetch` at the API module), per-test overrides for
   error cases. Never mock React or child components by default.
 - Custom hooks: `renderHook` + `act`; create a `QueryClient` once per test, `retry: false`.
-- Accessibility: `vitest-axe` on interactive components if the project has it.
+- Accessibility: role / label queries already fail when a control has no role or label —
+  don't fall back to `getByTestId` to "fix" such a test, fix the markup. `vitest-axe` on
+  interactive components if the project has it. Rules: `wiki/concepts/web-accessibility.md`.
+- Forms: test that an invalid submit shows the error and the field is `aria-invalid`
+  (`toHaveAccessibleDescription` / `toBeInvalid` from jest-dom).
 - Pure logic (e.g. Keldrith `src/game/world/`, `game/fight/`) as plain functions without
   React or Phaser — the fastest and most valuable tests.
 - JSDOM can't do layout, real canvas / WebGL, drag-and-drop or scrolling → that part is a

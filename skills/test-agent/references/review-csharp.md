@@ -4,6 +4,9 @@ Adapted from affaan-m/ECC (MIT): agent `csharp-reviewer`.
 Use together with [code-review.md](code-review.md). Checks first: `dotnet build`,
 `dotnet format --verify-no-changes`, `dotnet test`. In Keldrith the auth part belongs to
 a teammate — review it only if the diff touches it, and phrase findings there as questions.
+New or changed endpoint → also check the endpoint checklist in
+`wiki/concepts/rest-api-design.md` (status codes, ProblemDetails, pagination,
+foreign resource = 404).
 
 ## CRITICAL
 - SQL built by string concatenation / interpolation → EF Core LINQ or parameters
@@ -38,7 +41,11 @@ a teammate — review it only if the diff touches it, and phrase findings there 
 - Magic strings for routes / config keys → constants, `nameof`, `IOptions<T>`.
 - Value-like DTOs as `class` where a `record` fits; non-inherited classes not `sealed`.
 - Middleware order (auth before endpoints, exception handler first).
-- EF migration that drops / renames data without a plan; SQLite limitations ignored.
+- Errors not via ProblemDetails (`AddProblemDetails`, `IExceptionHandler`); list endpoints
+  without paging; create without `CreatedAtAction` / `Location`.
+- EF migration that drops / renames data without a plan; SQLite limitations ignored;
+  rename generated as drop + add; `EnsureCreated()` mixed with migrations. Rules:
+  `wiki/concepts/database-migrations.md`.
 - Naming: PascalCase public members, `_camelCase` private fields.
 
 ## Tests (xUnit)

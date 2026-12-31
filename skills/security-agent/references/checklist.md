@@ -26,7 +26,17 @@
 
 **Data & privacy (GDPR)**
 - Data region (EU), deletion cascades, export available, logs minimal.
+- **New table with user data** (2026-12-28, MorgenMachIch #576): "delete all data", account deletion and export cover it,
+  or the UI and privacy page say clearly that they don't. Fixed table lists miss it silently.
 - Soft-deleted data eventually purged; backups don't leak across users.
+- **Leak paths for personal data** (2026-12-09, adapted from affaan-m/ECC (MIT)
+  `healthcare-phi-compliance`): no personal data in error responses (generic message to
+  the client, details server-side), in `console.log` of whole objects, in URLs/query
+  strings, in `localStorage`/`sessionStorage`, in stack traces sent to monitoring; logs use
+  opaque IDs (UUIDs), never names or e-mails; no service-role / admin key in client code.
+- Special categories (GDPR Art. 9: health, also finance as high-risk) get the strictest
+  handling: minimal fields, access only by the owner, audit trail for changes where
+  feasible (insert-only table).
 
 **Dependencies & supply chain**
 - `npm audit` results triaged; exact pins; no unused packages; lockfile committed.
